@@ -1,0 +1,242 @@
+# i3 config file (v4)
+# Please see https://i3wm.org/docs/userguide.html for a complete reference!
+
+set $mod Mod4
+
+# --- Dracula Color Palette ---
+set $dracula_background  #282a36
+set $dracula_currentline #44475a
+set $dracula_selection   #44475a
+set $dracula_foreground  #f8f8f2
+set $dracula_comment     #6272a4
+set $dracula_cyan        #8be9fd
+set $dracula_green       #50fa7b
+set $dracula_orange      #ffb86c
+set $dracula_pink        #ff79c6
+set $dracula_purple      #bd93f9
+set $dracula_red         #ff5555
+set $dracula_yellow      #f1fa8c
+
+# Font for window titles (only visible in tabbed/stacked layouts or with $mod+t)
+font pango:JetBrainsMono Nerd Font 9
+title_align center
+
+# --- Borders: no title bars, thin colored border ---
+default_border pixel 2
+default_floating_border pixel 2
+hide_edge_borders none
+for_window [class=".*"] border pixel 2
+
+# toggle title bar / border style on the focused window
+bindsym $mod+t border toggle
+
+# --- Gaps ---
+gaps inner 4
+gaps outer 0
+smart_gaps off
+
+# --- Compositor (rounded corners, shadows, fading) ---
+exec_always --no-startup-id pkill -x picom; sleep 0.3; picom --config ~/.config/picom/picom.conf -b
+
+# Start XDG autostart .desktop files using dex
+exec --no-startup-id dex --autostart --environment i3
+
+# NetworkManager
+exec --no-startup-id nm-applet
+
+# Plank dock (its own autostart entry is XFCE-only, so dex skips it)
+# disabled: i3 reserves plank's full window height (148px) even when it auto-hides
+#exec --no-startup-id plank
+
+# Start Polybar (restarted on every reload so it survives $mod+Shift+r)
+exec_always --no-startup-id pkill -x polybar; sleep 0.3; polybar madbar
+
+# --- Lock screen ---
+# betterlockscreen + ~/.config/betterlockscreen/custom-pre.sh = heavily blurred current screen
+set $lock betterlockscreen -l blur
+# lock before suspend/sleep
+exec --no-startup-id xss-lock --transfer-sleep-lock -- betterlockscreen -l blur
+bindsym $mod+Shift+x exec --no-startup-id $lock
+
+# --- Screenshots (needs maim + xclip): saved to ~/Pictures and copied to clipboard ---
+bindsym Print exec --no-startup-id sh -c 'f=~/Pictures/screenshot-$(date +%F_%H-%M-%S).png && maim "$f" && xclip -selection clipboard -t image/png < "$f"'
+bindsym Shift+Print exec --no-startup-id sh -c 'f=~/Pictures/screenshot-$(date +%F_%H-%M-%S).png && maim -s "$f" && xclip -selection clipboard -t image/png < "$f"'
+
+# Use pactl to adjust volume in PulseAudio.
+bindsym XF86AudioRaiseVolume exec --no-startup-id pactl set-sink-volume @DEFAULT_SINK@ +5%
+bindsym XF86AudioLowerVolume exec --no-startup-id pactl set-sink-volume @DEFAULT_SINK@ -5%
+bindsym XF86AudioMute exec --no-startup-id pactl set-sink-mute @DEFAULT_SINK@ toggle
+bindsym XF86AudioMicMute exec --no-startup-id pactl set-source-mute @DEFAULT_SOURCE@ toggle
+
+# Use Mouse+$mod to drag floating windows to their wanted position
+floating_modifier $mod
+
+# move tiling windows via drag & drop
+tiling_drag modifier titlebar
+
+# start a terminal
+bindsym $mod+Return exec i3-sensible-terminal
+
+# kill focused window
+bindsym $mod+Shift+q kill
+
+# start rofi (application launcher)
+bindsym $mod+d exec rofi -show drun
+
+# --- Launcher shortcuts ---
+bindsym $mod+Tab exec --no-startup-id rofi -show window
+bindsym $mod+Shift+f exec --no-startup-id thunar
+bindsym $mod+p exec --no-startup-id pavucontrol
+
+# set up monitors
+exec_always --no-startup-id xrandr --output DVI-D-0 --mode 1920x1080 --primary --output HDMI-A-0 --mode 1920x1080 --right-of DVI-D-0
+
+# set up backgrounds (feh fills each monitor with the full image)
+exec_always --no-startup-id feh --bg-fill /usr/share/backgrounds/ign_unsplash41.png
+
+# change focus
+bindsym $mod+j focus left
+bindsym $mod+k focus down
+bindsym $mod+l focus up
+bindsym $mod+semicolon focus right
+
+bindsym $mod+Left focus left
+bindsym $mod+Down focus down
+bindsym $mod+Up focus up
+bindsym $mod+Right focus right
+
+# move focused window
+bindsym $mod+Shift+j move left
+bindsym $mod+Shift+k move down
+bindsym $mod+Shift+l move up
+bindsym $mod+Shift+semicolon move right
+
+bindsym $mod+Shift+Left move left
+bindsym $mod+Shift+Down move down
+bindsym $mod+Shift+Up move up
+bindsym $mod+Shift+Right move right
+
+# split in horizontal orientation
+bindsym $mod+h split h
+
+# split in vertical orientation
+bindsym $mod+v split v
+
+# enter fullscreen mode for the focused container
+bindsym $mod+f fullscreen toggle
+
+# change container layout (stacked, tabbed, toggle split)
+bindsym $mod+s layout stacking
+bindsym $mod+w layout tabbed
+bindsym $mod+e layout toggle split
+
+# toggle tiling / floating
+bindsym $mod+Shift+space floating toggle
+
+# change focus between tiling / floating windows
+bindsym $mod+space focus mode_toggle
+
+# focus the parent container
+bindsym $mod+a focus parent
+
+# --- Scratchpad ("minimize") ---
+# hide the focused window
+# minimize; remembers floating windows so the taskbar restores them floating
+bindsym $mod+Shift+minus exec --no-startup-id ~/.config/i3/scripts/minimize.py
+# show/hide scratchpad windows (cycles if there are several)
+bindsym $mod+minus scratchpad show
+
+# --- Paired workspaces ---
+# Each number N is two workspaces: "N:L" on the left monitor and "N:R" on the right.
+# $mod+N switches both monitors together; see ~/.config/i3/scripts/ws-pair.py
+set $wspair ~/.config/i3/scripts/ws-pair.py
+
+# new window spills to the other monitor if this one has 2+ windows and the other has 0-1
+# (pkill pattern only matches the running python process, not this line's own shell)
+exec_always --no-startup-id pkill -f '^python3 .*/auto-place\.py'; ~/.config/i3/scripts/auto-place.py
+
+workspace "1:L" output DVI-D-0
+workspace "2:L" output DVI-D-0
+workspace "3:L" output DVI-D-0
+workspace "4:L" output DVI-D-0
+workspace "1:R" output HDMI-A-0
+workspace "2:R" output HDMI-A-0
+workspace "3:R" output HDMI-A-0
+workspace "4:R" output HDMI-A-0
+workspace "desktop:L" output DVI-D-0
+workspace "desktop:R" output HDMI-A-0
+
+# show desktop: toggle both monitors to an empty workspace pair and back
+bindsym $mod+Shift+d exec --no-startup-id $wspair desktop
+
+# switch both monitors to workspace N (focus stays on the current monitor)
+bindsym $mod+1 exec --no-startup-id $wspair switch 1
+bindsym $mod+2 exec --no-startup-id $wspair switch 2
+bindsym $mod+3 exec --no-startup-id $wspair switch 3
+bindsym $mod+4 exec --no-startup-id $wspair switch 4
+
+# move focused window to workspace N on the same monitor
+# (to send a window to the other monitor use $mod+Shift+Left/Right)
+bindsym $mod+Shift+1 exec --no-startup-id $wspair move 1
+bindsym $mod+Shift+2 exec --no-startup-id $wspair move 2
+bindsym $mod+Shift+3 exec --no-startup-id $wspair move 3
+bindsym $mod+Shift+4 exec --no-startup-id $wspair move 4
+
+# --- Window rules ---
+for_window [class="(?i)pavucontrol"] floating enable
+for_window [class="Blueman-manager"] floating enable
+for_window [class="^sysmon$"] floating enable, resize set 1400 850, move position center
+for_window [class="Nm-connection-editor"] floating enable
+for_window [window_role="pop-up"] floating enable
+for_window [window_role="dialog"] floating enable
+for_window [window_type="dialog"] floating enable
+
+# reload the configuration file
+bindsym $mod+Shift+c reload
+# restart i3 inplace
+bindsym $mod+Shift+r restart
+# power menu (lock / log out / switch user / suspend / restart / shut down)
+bindsym $mod+Shift+e exec --no-startup-id ~/.config/polybar/scripts/powermenu.sh
+
+# resize window
+mode "resize" {
+        bindsym j resize shrink width 10 px or 10 ppt
+        bindsym k resize grow height 10 px or 10 ppt
+        bindsym l resize shrink height 10 px or 10 ppt
+        bindsym semicolon resize grow width 10 px or 10 ppt
+
+        bindsym Left resize shrink width 10 px or 10 ppt
+        bindsym Down resize grow height 10 px or 10 ppt
+        bindsym Up resize shrink height 10 px or 10 ppt
+        bindsym Right resize grow width 10 px or 10 ppt
+
+        bindsym Return mode "default"
+        bindsym Escape mode "default"
+        bindsym $mod+r mode "default"
+}
+
+bindsym $mod+r mode "resize"
+
+# --- Gaps mode: $mod+Shift+g, then +/- to adjust inner gaps, 0 to reset ---
+mode "gaps" {
+        bindsym plus  gaps inner current plus 4
+        bindsym minus gaps inner current minus 4
+        bindsym 0     gaps inner current set 4
+
+        bindsym Return mode "default"
+        bindsym Escape mode "default"
+        bindsym $mod+Shift+g mode "default"
+}
+
+bindsym $mod+Shift+g mode "gaps"
+
+# --- Dracula Window Colors (palette defined at top) ---
+
+# Class                 border  backgr. text    indicator child_border
+client.focused          $dracula_purple $dracula_background $dracula_foreground $dracula_pink $dracula_purple
+client.focused_inactive $dracula_comment $dracula_background $dracula_foreground $dracula_comment $dracula_comment
+client.unfocused        $dracula_comment $dracula_background $dracula_foreground $dracula_comment $dracula_comment
+client.urgent           $dracula_red $dracula_background $dracula_foreground $dracula_red $dracula_red
+client.placeholder      $dracula_background $dracula_background $dracula_foreground $dracula_background $dracula_background
+
+client.background       $dracula_foreground   

@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""Paired workspaces across two monitors.
+
+Each workspace number N is really two i3 workspaces:
+  "N:L" pinned to the left monitor, "N:R" pinned to the right monitor.
+
+  ws-pair.py switch N   show N on both monitors, keep focus on the current monitor
+  ws-pair.py move N     send the focused window to N on the monitor it is already on
+"""
+import json
+import subprocess
+import sys
+
+
+def i3(cmd):
+    subprocess.run(["i3-msg", "-q", cmd])
+
+
+def current_side():
+    out = subprocess.run(["i3-msg", "-t", "get_workspaces"],
+                         capture_output=True, text=True).stdout
+    for w in json.loads(out or "[]"):
+        if w["focused"]:
+            return "R" if w["name"].endswith(":R") else "L"
+    return "L"
+
+
+def main():
+    if len(sys.argv) != 3 or sys.argv[1] not in ("switch", "move"):
+        sys.exit("usage: ws-pair.py switch|move N")
+    action, n = sys.argv[1], sys.argv[2]
+    side = current_side()
+    other = "L" if side == "R" else "R"
+    if action == "switch":
+        # switch the other monitor first so focus ends on the current one
+        i3(f'workspace "{n}:{other}"; workspace "{n}:{side}"')
+    else:
+        i3(f'move container to workspace "{n}:{side}"')
+
+
+if __name__ == "__main__":
+    main()
